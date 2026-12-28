@@ -1,4 +1,29 @@
 stages:
+  feedback_export:
+    # Labelled postings from user feedback on live predictions, read from the API's database.
+    # Frozen, so `dvc repro` never runs it (a clone has no DATABASE_URL) and uses the file pulled
+    # from DVC. Refresh it with `python -m fjd.data.feedback_export`, then
+    # `dvc commit -f feedback_export`. Not in params.datasets yet, so nothing trains on it.
+    frozen: true
+    cmd: python -m fjd.data.feedback_export
+    deps:
+      - src/fjd/data/feedback_export.py
+      - src/fjd/data/clean.py
+      - src/fjd/data/ingest.py
+      - src/fjd/data/io.py
+      - src/fjd/data/schema.py
+      - src/fjd/features/build.py
+      - src/fjd/monitoring/export.py
+      - src/fjd/serving.py
+      - src/fjd/utils/config.py
+    params:
+      - monitoring.exclude_predictions
+    outs:
+      - data/raw/feedback.csv
+    metrics:
+      - reports/feedback.json:
+          cache: false
+
   ingest:
     cmd: python -m fjd.data.ingest
     deps:
