@@ -3,7 +3,7 @@
 Anyone can `dvc pull`: the default remote (`origin`) reads the bucket over plain HTTPS, with no
 account. That address is read-only, so pushing goes to the same files through the `upload` remote,
 which uses Hugging Face's S3 API and the `HF_S3_*` credentials in `.env`. Needs the `publish`
-dependency group. Extra arguments go to `dvc push`, e.g. `uv run poe push --all-commits`.
+dependency group. Extra arguments go to `dvc push`.
 """
 
 import subprocess
