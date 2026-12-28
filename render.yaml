@@ -12,14 +12,16 @@ services:
     # Deploys are triggered by the deploy hook from CI (.github/workflows/deploy.yml).
     autoDeploy: false
     envVars:
+      # The MLflow registry's database (Neon project fake-job-detector-mlflow), as the read-only
+      # role `mlflow_reader`: the API never writes to the registry.
       - key: MLFLOW_TRACKING_URI
-        value: https://dagshub.com/webmaster99-stack/fake_job_posting_detector.mlflow
-      # A DagsHub account with read access only: the API never writes to the registry.
-      - key: MLFLOW_TRACKING_USERNAME
         sync: false
-      - key: MLFLOW_TRACKING_PASSWORD
+      # Hugging Face S3 credentials with read access to the fake-job-detector-mlflow bucket only.
+      - key: HF_S3_ACCESS_KEY_ID
         sync: false
-      # Neon connection string (postgresql://...?sslmode=require).
+      - key: HF_S3_SECRET_ACCESS_KEY
+        sync: false
+      # The app database's connection string (postgresql://...?sslmode=require).
       - key: DATABASE_URL
         sync: false
       # The Vercel frontend's URL(s), comma-separated.

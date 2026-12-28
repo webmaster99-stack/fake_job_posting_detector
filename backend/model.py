@@ -5,7 +5,6 @@ The alias is resolved to a version once, at startup, and that exact version is l
 effect on the next restart (a Render deploy).
 """
 
-import os
 import re
 from dataclasses import dataclass, field
 
@@ -14,7 +13,7 @@ from mlflow import MlflowClient
 
 from fjd.models import explain
 from fjd.models.registry import Detector
-from fjd.utils.tracking import LOCAL_DB
+from fjd.utils.tracking import connect_mlflow
 
 ALIAS_URI = re.compile(r"^models:/(?P<name>[^/@]+)@(?P<alias>[^/@]+)$")
 # Metrics of the `select_and_register` run reported by /model-info.
@@ -47,10 +46,8 @@ def _detector(uri: str) -> Detector:
 
 def load(uri: str) -> ServedModel:
     """Load `uri`: a registry alias (`models:/<name>@<alias>`) or any URI MLflow can load."""
-    # Same default as the pipeline: the local registry when no tracking server is configured.
-    mlflow.set_tracking_uri(
-        os.environ.get("MLFLOW_TRACKING_URI") or f"sqlite:///{LOCAL_DB.as_posix()}"
-    )
+    # Same default as the pipeline: the local registry when no shared store is configured.
+    connect_mlflow()
     match = ALIAS_URI.match(uri)
     if match is None:
         return ServedModel(_detector(uri), uri)

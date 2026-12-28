@@ -18,7 +18,7 @@ kaggle.json
 # Jupyter
 .ipynb_checkpoints/
 
-# MLflow local runs (remote tracking is DagsHub)
+# MLflow local runs (the shared store is on Neon and Hugging Face)
 mlruns/
 mlartifacts/
 mlflow.db

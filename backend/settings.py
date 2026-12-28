@@ -11,20 +11,13 @@ from dataclasses import dataclass, field
 from dotenv import load_dotenv
 
 from fjd.utils.config import PROJECT_ROOT, load_params
+from fjd.utils.remote import sqlalchemy_url
 
 LOCAL_DB = PROJECT_ROOT / "backend" / "local.db"
 
 
 def _list(value: str) -> list[str]:
     return [item.strip() for item in value.split(",") if item.strip()]
-
-
-def database_url(url: str) -> str:
-    """SQLAlchemy URL for the psycopg 3 driver. Neon gives `postgresql://` (or `postgres://`)."""
-    for scheme in ("postgresql://", "postgres://"):
-        if url.startswith(scheme):
-            return "postgresql+psycopg://" + url.removeprefix(scheme)
-    return url
 
 
 @dataclass(frozen=True)
@@ -41,7 +34,7 @@ class Settings:
         registered = load_params()["mlflow"]["registered_model"]
         return cls(
             model_uri=os.environ.get("MODEL_URI") or f"models:/{registered}@champion",
-            database_url=database_url(
+            database_url=sqlalchemy_url(
                 os.environ.get("DATABASE_URL") or f"sqlite:///{LOCAL_DB.as_posix()}"
             ),
             allowed_origins=_list(os.environ.get("ALLOWED_ORIGINS", "")),
