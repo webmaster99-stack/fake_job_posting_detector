@@ -712,14 +712,18 @@ stages:
       hash: md5
       md5: 6a62b9de45a68b9f7bb3802145113370
       size: 1656
+    - path: src/fjd/utils/remote.py
+      hash: md5
+      md5: e907fe9112079cd68f38bb768ae3a016
+      size: 1945
     - path: src/fjd/utils/seed.py
       hash: md5
       md5: d155dd25b22f2c61b16fd5ed978b351c
       size: 446
     - path: src/fjd/utils/tracking.py
       hash: md5
-      md5: d33f11f39153682253a23bf718870f58
-      size: 3029
+      md5: ae7a2c07fd2c52c3f2557365172c0ac6
+      size: 4129
     params:
       params.yaml:
         classical:
@@ -949,14 +953,18 @@ stages:
       hash: md5
       md5: 85ba3a583b8215ef132876b4f398c76a
       size: 383
+    - path: src/fjd/utils/remote.py
+      hash: md5
+      md5: e907fe9112079cd68f38bb768ae3a016
+      size: 1945
     - path: src/fjd/utils/seed.py
       hash: md5
       md5: d155dd25b22f2c61b16fd5ed978b351c
       size: 446
     - path: src/fjd/utils/tracking.py
       hash: md5
-      md5: d33f11f39153682253a23bf718870f58
-      size: 3029
+      md5: ae7a2c07fd2c52c3f2557365172c0ac6
+      size: 4129
     params:
       params.yaml:
         mlflow:

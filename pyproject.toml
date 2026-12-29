@@ -20,6 +20,7 @@ dependencies = [
     "matplotlib>=3.9",
     "onnxruntime>=1.31.0",
     "tokenizers>=0.23.3",
+    "boto3>=1.40",  # MLflow artifacts in the Hugging Face bucket (S3 API)
 ]
 
 [dependency-groups]
@@ -58,6 +59,8 @@ monitoring = [
     "psycopg[binary]>=3.3.6",
     "sqlalchemy>=2.1.5",
 ]
+# Uploading DVC data (`poe push`); pulling needs nothing extra.
+publish = ["dvc-s3>=3.2"]
 
 [tool.uv]
 default-groups = ["dev", "notebooks", "backend"]
@@ -90,12 +93,13 @@ lint = "ruff check ."
 fmt = "ruff format ."
 typecheck = "mypy src backend"
 test = "pytest"
-dvc-auth = "python -m fjd.utils.dvc_auth"
 tune = "python -m fjd.models.tune"  # e.g. `uv run poe tune logreg --trials 20`
 promote = "python -m fjd.models.promote"  # @challenger -> @champion, after a prompt
 api = "uvicorn backend.main:create_app --factory --reload"  # local API on :8000
 migrate = "alembic -c backend/alembic.ini upgrade head"  # the database in DATABASE_URL
 pull = "dvc pull"
+push = "python -m fjd.utils.dvc_push"  # maintainer only; plain `dvc push` can't write
 repro = "dvc repro"
 metrics = "dvc metrics show"
+mlflow-ui = "python -m fjd.utils.mlflow_ui"  # the shared runs and registry on :5000
 reproduce = ["pull", "repro", "metrics"]

@@ -12,6 +12,7 @@ import pandas as pd
 import sqlalchemy as sa
 
 from fjd.features.build import INPUT_COLUMNS
+from fjd.utils.remote import sqlalchemy_url
 
 PREDICTIONS = sa.table(
     "predictions",
@@ -23,14 +24,6 @@ PREDICTIONS = sa.table(
     sa.column("fraud", sa.Boolean()),
 )
 META_COLUMNS = ["id", "created_at", "model_version", "probability", "fraud"]
-
-
-def sqlalchemy_url(url: str) -> str:
-    """The psycopg 3 driver for Postgres URLs, as in `backend.settings.database_url`."""
-    for scheme in ("postgresql://", "postgres://"):
-        if url.startswith(scheme):
-            return "postgresql+psycopg://" + url.removeprefix(scheme)
-    return url
 
 
 def load_predictions(

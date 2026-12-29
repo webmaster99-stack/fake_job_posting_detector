@@ -2,4 +2,8 @@
     autostage = true
     remote = origin
 ['remote "origin"']
-    url = https://dagshub.com/webmaster99-stack/fake_job_posting_detector.dvc
+    url = https://huggingface.co/buckets/ilian-hadzhidimitrov/fake-job-detector-dvc/resolve/dvc
+['remote "upload"']
+    url = s3://fake-job-detector-dvc/dvc
+    endpointurl = https://ilian-hadzhidimitrov.s3.hf.co
+    region = us-east-1

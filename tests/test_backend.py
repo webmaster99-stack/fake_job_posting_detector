@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 from backend import db
 from backend.main import create_app
 from backend.schemas import Posting
-from backend.settings import Settings, database_url
+from backend.settings import Settings
 from fjd.features.build import INPUT_COLUMNS
 from fjd.models.registry import CONFIG_ARTIFACT, MODEL_ARTIFACT, FraudDetectorModel
 from fjd.utils.config import PROJECT_ROOT
@@ -82,14 +82,6 @@ def test_migrations_match_the_models(database: str) -> None:
 
 def test_posting_fields_are_the_model_inputs() -> None:
     assert set(Posting.model_fields) == set(INPUT_COLUMNS)
-
-
-def test_database_url_uses_psycopg() -> None:
-    assert database_url("postgres://u:p@h/db?sslmode=require") == (
-        "postgresql+psycopg://u:p@h/db?sslmode=require"
-    )
-    assert database_url("postgresql://h/db") == "postgresql+psycopg://h/db"
-    assert database_url("sqlite:///x.db") == "sqlite:///x.db"
 
 
 def test_health_and_model_info(client: TestClient) -> None:

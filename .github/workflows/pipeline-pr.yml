@@ -26,13 +26,10 @@ concurrency:
 jobs:
   reproduce:
     name: Reproduce the pipeline
-    # DVC data needs a DagsHub token, and secrets aren't passed to PRs from forks.
+    # PRs from forks get a read-only token, which can't post the CML comment.
     if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 90
-    env:
-      DAGSHUB_USER: ${{ secrets.DAGSHUB_USER }}
-      DAGSHUB_TOKEN: ${{ secrets.DAGSHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -44,7 +41,6 @@ jobs:
         with:
           enable-cache: true
       - run: uv sync --locked
-      - run: uv run poe dvc-auth
       - run: uv run dvc pull
       # The arithmetic paths `import fjd` selects (see src/fjd/__init__.py), for comparison with a
       # machine that reproduces the committed metrics.
