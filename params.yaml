@@ -117,8 +117,9 @@ monitoring:
   window_days: 7  # predictions from the last week, as the workflow runs weekly
   min_rows: 30  # fewer predictions than this: no report
   drift_share: 0.5  # open an issue when at least this share of the columns drifted
-  # Test and smoke-test predictions sent to the live API while building phases 6-7.
+  # Test and smoke-test predictions sent to the live API.
   exclude_predictions:
     - 134bb24f-2adf-4c01-bef2-e86cfb1279e2
     - 49e072e2-14e1-4c36-8642-82a6a1d34bcc
     - 2b6cd1ab-07e8-451a-9cdf-0814041608eb
+    - 4273c9d8-0b98-4b48-bd45-1743a80f1c2d  # after moving off DagsHub (2026-12-29)
