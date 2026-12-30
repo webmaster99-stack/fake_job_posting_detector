@@ -2,7 +2,7 @@ import type { ServerStatus } from "@/lib/use-server-status";
 
 const MESSAGES: Record<ServerStatus, string> = {
   checking: "Connecting to the model server…",
-  waking: "Waking up the model server. The first check after a quiet spell can take up to a minute.",
+  waking: "Waking up the model server. The first check after a quiet spell can take a minute or two.",
   ready: "Model server ready",
   unreachable: "The model server didn't respond.",
 };

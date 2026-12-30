@@ -1,12 +1,15 @@
 """MLflow setup shared by pipeline stages and notebooks.
 
-Runs go to DagsHub when MLFLOW_TRACKING_URI is set (maintainer and CI, via `.env`). Otherwise
-they go to a local store in the project root (`mlflow.db` + `mlartifacts/`, both git-ignored),
-so anyone can run `dvc repro` without write access to the shared tracking server.
+Runs go to the shared store when MLFLOW_TRACKING_URI is set (maintainer and CI, via `.env`): a
+Neon Postgres database that MLflow connects to directly, without a tracking server, with artifacts
+in a private Hugging Face bucket (MLFLOW_ARTIFACT_LOCATION). Otherwise they go to a local store in
+the project root (`mlflow.db` + `mlartifacts/`, both git-ignored), so anyone can run `dvc repro`
+without write access to the shared store.
 """
 
 import io
 import os
+import re
 import subprocess
 import sys
 from typing import Any
@@ -16,29 +19,51 @@ import yaml
 from dotenv import load_dotenv
 
 from fjd.utils.config import PROJECT_ROOT, load_params
+from fjd.utils.remote import sqlalchemy_url, use_hf_s3
 
 LOCAL_DB = PROJECT_ROOT / "mlflow.db"
 LOCAL_ARTIFACTS = PROJECT_ROOT / "mlartifacts"
 DVC_LOCK = PROJECT_ROOT / "dvc.lock"
 
 
+def connect_mlflow() -> str:
+    """Point MLflow at the shared store, or at the local one. Returns the tracking URI."""
+    uri = sqlalchemy_url(
+        os.environ.get("MLFLOW_TRACKING_URI") or f"sqlite:///{LOCAL_DB.as_posix()}"
+    )
+    if uri.startswith("postgresql"):
+        use_hf_s3()  # artifacts are in the bucket
+    mlflow.set_tracking_uri(uri)
+    return uri
+
+
+def artifact_location(uri: str) -> str | None:
+    """Where a new experiment in the store at `uri` keeps its artifacts (None: a server decides)."""
+    if uri.startswith("sqlite"):
+        return LOCAL_ARTIFACTS.as_uri()
+    if not uri.startswith("postgresql"):
+        return None
+    location = os.environ.get("MLFLOW_ARTIFACT_LOCATION", "")
+    if not location.startswith("s3://"):
+        # Without it, MLflow would silently save artifacts on this machine only.
+        raise RuntimeError("Set MLFLOW_ARTIFACT_LOCATION=s3://<bucket>/<path> (see .env.example).")
+    return location.rstrip("/")
+
+
 def setup_mlflow(experiment: str | None = None) -> str:
-    """Point MLflow at the right server and experiment. Returns the tracking URI."""
+    """Point MLflow at the right store and experiment. Returns its URI, password hidden."""
     # With a remote server MLflow prints "🏃 View run ..." when a run ends; piped stdout on
     # Windows is cp1252 and can't encode it, which crashes the run before it is marked finished.
     for stream in (sys.stdout, sys.stderr):
         if isinstance(stream, io.TextIOWrapper):
             stream.reconfigure(encoding="utf-8")
     load_dotenv(PROJECT_ROOT / ".env")
-    remote = os.environ.get("MLFLOW_TRACKING_URI")
-    uri = remote or f"sqlite:///{LOCAL_DB.as_posix()}"
-    mlflow.set_tracking_uri(uri)
+    uri = connect_mlflow()
     name = experiment or load_params()["mlflow"]["experiment"]
     if mlflow.get_experiment_by_name(name) is None:
-        location = None if remote else LOCAL_ARTIFACTS.as_uri()
-        mlflow.create_experiment(name, artifact_location=location)
+        mlflow.create_experiment(name, artifact_location=artifact_location(uri))
     mlflow.set_experiment(name)
-    return uri
+    return re.sub(r"//[^/@]*@", "//***@", uri)  # `promote` prints it
 
 
 def _git(*args: str) -> str:
