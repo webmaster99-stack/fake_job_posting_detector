@@ -1,0 +1,7 @@
+[core]
+    autostage = true
+    remote = origin
+['remote "origin"']
+    url = s3://fake-job-detector-feedback/dvc
+    endpointurl = https://ilian-hadzhidimitrov.s3.hf.co
+    region = us-east-1

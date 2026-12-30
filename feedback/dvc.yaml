@@ -1,0 +1,26 @@
+# A separate DVC project (it has its own .dvc/): this data is private, and an output that not
+# everyone can download would break `dvc pull` and `dvc repro` in the root project.
+stages:
+  feedback_export:
+    # Labelled postings from user feedback on live predictions. Maintainer only:
+    # `uv run poe feedback-export`, then `uv run poe feedback-push`.
+    cmd: python -m fjd.data.feedback_export
+    always_changed: true  # it reads the API's database, which DVC can't track
+    deps:
+      - ../src/fjd/data/feedback_export.py
+      - ../src/fjd/data/clean.py
+      - ../src/fjd/data/ingest.py
+      - ../src/fjd/data/io.py
+      - ../src/fjd/data/schema.py
+      - ../src/fjd/features/build.py
+      - ../src/fjd/serving.py
+      - ../src/fjd/utils/config.py
+      - ../src/fjd/utils/remote.py
+    params:
+      - ../params.yaml:
+          - monitoring.exclude_predictions
+    outs:
+      - feedback.csv
+    metrics:
+      - report.json:
+          cache: false

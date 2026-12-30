@@ -1,6 +1,8 @@
 """The `feedback_export` stage: user feedback on logged predictions -> labelled postings."""
 
+import configparser
 import json
+import subprocess
 import uuid
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -108,12 +110,12 @@ def test_the_csv_round_trips_with_lf_line_endings(
 @pytest.mark.xfail(
     strict=True,
     reason="ingest's read_csv types an all-empty column as float64; give it string dtypes "
-    "before listing feedback.csv in params.yaml: datasets",
+    "before ingesting feedback.csv",
 )
 def test_the_csv_can_be_ingested_as_a_dataset(
     db_url: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """So it can be listed in params.yaml: datasets once the client decides to train on it."""
+    """So it can be merged with the training data if the client ever decides to."""
     store(db_url, [(True, True), (False, False), (False, True)])
     out = tmp_path / "data" / "raw" / "feedback.csv"
     monkeypatch.setattr(feedback_export, "OUT", out)
@@ -137,9 +139,47 @@ def test_main_requires_a_database_url(monkeypatch: pytest.MonkeyPatch) -> None:
         feedback_export.main()
 
 
-def test_feedback_export_is_frozen_and_not_trained_on() -> None:
-    """A clone can't reach the database; and nothing trains on feedback until the client says."""
-    dvc = yaml.safe_load((PROJECT_ROOT / "dvc.yaml").read_text(encoding="utf-8"))["stages"]
-    params = yaml.safe_load((PROJECT_ROOT / "params.yaml").read_text(encoding="utf-8"))
-    assert dvc["feedback_export"].get("frozen") is True
-    assert "data/raw/feedback.csv" not in {d["path"] for d in params["datasets"]}
+def test_main_writes_the_outputs_of_the_dvc_stage(
+    db_url: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    stage = _yaml("feedback/dvc.yaml")["stages"]["feedback_export"]
+    outputs = {PROJECT_ROOT / "feedback" / o for o in (*stage["outs"], *stage["metrics"][0])}
+    assert outputs == {feedback_export.OUT, feedback_export.REPORT}
+
+    ids = store(db_url, [(True, True), (False, False)])
+    monkeypatch.setenv("DATABASE_URL", db_url)
+    monkeypatch.setattr(feedback_export, "OUT", tmp_path / "feedback.csv")
+    monkeypatch.setattr(feedback_export, "REPORT", tmp_path / "report.json")
+    monkeypatch.setattr(
+        feedback_export,
+        "load_params",
+        lambda: {"monitoring": {"exclude_predictions": [ids[0]]}},
+    )
+    feedback_export.main()
+    assert pd.read_csv(tmp_path / "feedback.csv")["prediction_id"].tolist() == [ids[1]]
+    assert json.loads((tmp_path / "report.json").read_text(encoding="utf-8"))["rows"] == 1
+
+
+def _yaml(path: str) -> dict:
+    return yaml.safe_load((PROJECT_ROOT / path).read_text(encoding="utf-8"))
+
+
+def test_the_root_pipeline_does_not_depend_on_feedback() -> None:
+    """A clone can't download it, so it would break the root `dvc pull` and `dvc repro`."""
+    assert "feedback" not in (PROJECT_ROOT / "dvc.yaml").read_text(encoding="utf-8")
+    assert not [d for d in _yaml("params.yaml")["datasets"] if "feedback" in d["path"]]
+
+
+def test_feedback_only_goes_to_the_private_bucket() -> None:
+    config = configparser.ConfigParser()
+    config.read(PROJECT_ROOT / "feedback" / ".dvc" / "config", encoding="utf-8")
+    remotes = [s for s in config.sections() if "remote" in s]
+    assert [config[s]["url"] for s in remotes] == ["s3://fake-job-detector-feedback/dvc"]
+
+
+def test_the_exported_postings_are_git_ignored() -> None:
+    """The repository is public."""
+    result = subprocess.run(
+        ["git", "check-ignore", "-q", "feedback/feedback.csv"], cwd=PROJECT_ROOT, check=False
+    )
+    assert result.returncode == 0

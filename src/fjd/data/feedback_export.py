@@ -1,17 +1,17 @@
-"""Stage `feedback_export` (frozen): turn user feedback on live predictions into labelled postings.
+"""Stage `feedback_export` (feedback/dvc.yaml): user feedback -> labelled postings.
 
 Each feedback row says whether the user agrees with the API's verdict, so the posting's label is
 the predicted one if they agree and the opposite otherwise. Rows are written in the layout that
-`ingest` reads (`fraudulent` plus the canonical columns, without `source`), so the file can be
-listed under `datasets:` in params.yaml later. It isn't yet: feedback is a user's opinion rather
-than ground truth, and adding it changes every downstream result.
+`ingest` reads (`fraudulent` plus the canonical columns, without `source`). Nothing trains on them:
+feedback is a user's opinion rather than ground truth, and the data is private, so a pipeline that
+used it couldn't be reproduced from a clone.
 
-The stage is frozen because it reads the API's database (Neon), which `dvc repro` from a clone
-can't reach; everyone else gets the file with `dvc pull`. To refresh it (needs `DATABASE_URL`):
+That is also why `feedback/` is a DVC project of its own, with a private bucket: the root
+`dvc pull` and `dvc repro` don't see it. To refresh the data (needs `DATABASE_URL` and, to upload,
+`HF_S3_*` and the `publish` group), then commit feedback/dvc.lock and feedback/report.json:
 
-    uv run python -m fjd.data.feedback_export
-    uv run dvc commit -f feedback_export
-    uv run dvc push
+    uv run poe feedback-export
+    uv run poe feedback-push
 
 Postings are stored after `fjd.serving.prepare`, so their links, emails and phone numbers are
 already placeholders; comments get the same treatment here.
@@ -25,7 +25,7 @@ import pandas as pd
 import sqlalchemy as sa
 from dotenv import load_dotenv
 
-from fjd.data.io import REPORTS, write_json
+from fjd.data.io import write_json
 from fjd.data.schema import (
     BINARY_COLUMNS,
     CATEGORICAL_COLUMNS,
@@ -34,13 +34,13 @@ from fjd.data.schema import (
     TARGET,
     TEXT_COLUMNS,
 )
-from fjd.monitoring.export import sqlalchemy_url
 from fjd.serving import anonymize
 from fjd.utils.config import PROJECT_ROOT, load_params
+from fjd.utils.remote import sqlalchemy_url
 
-SOURCE = "feedback"  # its `source` value once it is listed in params.yaml: datasets
-OUT = PROJECT_ROOT / "data" / "raw" / "feedback.csv"
-REPORT = REPORTS / "feedback.json"
+SOURCE = "feedback"  # what `ingest` would put in the `source` column
+OUT = PROJECT_ROOT / "feedback" / "feedback.csv"
+REPORT = PROJECT_ROOT / "feedback" / "report.json"  # in git, so counts only
 
 PREDICTIONS = sa.table(
     "predictions",
@@ -131,7 +131,7 @@ def to_dataset(rows: list[dict[str, Any]], exclude: Iterable[str] = ()) -> pd.Da
         df[col] = pd.to_datetime(df[col], utc=True).dt.strftime("%Y-%m-%dT%H:%M:%S.%fZ")
 
     df = df[OUT_COLUMNS]
-    SCHEMA.validate(df.assign(source=SOURCE)[COLUMNS])  # what `ingest` will check
+    SCHEMA.validate(df.assign(source=SOURCE)[COLUMNS])
     return df
 
 

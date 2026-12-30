@@ -99,6 +99,10 @@ api = "uvicorn backend.main:create_app --factory --reload"  # local API on :8000
 migrate = "alembic -c backend/alembic.ini upgrade head"  # the database in DATABASE_URL
 pull = "dvc pull"
 push = "python -m fjd.utils.dvc_push"  # maintainer only; plain `dvc push` can't write
+# User feedback as labelled postings, in the private DVC project feedback/ (maintainer only).
+feedback-export = { cmd = "dvc repro", cwd = "feedback" }
+feedback-push = "python -m fjd.utils.dvc_feedback push"
+feedback-pull = "python -m fjd.utils.dvc_feedback pull"
 repro = "dvc repro"
 metrics = "dvc metrics show"
 mlflow-ui = "python -m fjd.utils.mlflow_ui"  # the shared runs and registry on :5000
