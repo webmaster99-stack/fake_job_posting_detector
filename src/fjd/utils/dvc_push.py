@@ -8,6 +8,7 @@ dependency group. Extra arguments go to `dvc push`.
 
 import subprocess
 import sys
+from pathlib import Path
 
 from dotenv import load_dotenv
 
@@ -17,12 +18,16 @@ from fjd.utils.remote import use_hf_s3
 REMOTE = "upload"
 
 
-def main() -> None:
+def run_dvc(args: list[str], cwd: Path) -> int:
+    """Run DVC in the project at `cwd` with the Hugging Face credentials; returns its exit code."""
     load_dotenv(PROJECT_ROOT / ".env")
     use_hf_s3()
     # DVC from this interpreter, not `dvc` on PATH.
-    command = [sys.executable, "-m", "dvc", "push", "-r", REMOTE, *sys.argv[1:]]
-    sys.exit(subprocess.run(command, cwd=PROJECT_ROOT, check=False).returncode)
+    return subprocess.run([sys.executable, "-m", "dvc", *args], cwd=cwd, check=False).returncode
+
+
+def main() -> None:
+    sys.exit(run_dvc(["push", "-r", REMOTE, *sys.argv[1:]], cwd=PROJECT_ROOT))
 
 
 if __name__ == "__main__":

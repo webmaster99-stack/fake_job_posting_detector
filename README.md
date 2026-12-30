@@ -174,6 +174,7 @@ pipeline workflow skips them.
 | DVC data and models | Hugging Face bucket `fake-job-detector-dvc` (public) |
 | MLflow runs and registry | Neon project `fake-job-detector-mlflow`, database `mlflow` |
 | MLflow artifacts | Hugging Face bucket `fake-job-detector-mlflow` (private) |
+| User feedback | Hugging Face bucket `fake-job-detector-feedback` (private) |
 
 There is no MLflow server: clients connect to the database directly. Fill in the variables in
 `.env.example`, then:
@@ -186,6 +187,18 @@ uv run poe mlflow-ui   # browse the shared runs and registry at http://localhost
 
 The database has three roles: `mlflow_owner` (maintainer), `mlflow_writer` (drift workflow) and
 `mlflow_reader` (the API).
+
+**User feedback** can be exported as labelled postings: the predicted verdict if the user agreed with
+it, the opposite otherwise. The data is private, so `feedback/` is a separate DVC project with its
+own bucket (`fake-job-detector-feedback`), and the main pipeline neither needs nor uses it. With
+`DATABASE_URL` set to the API's database:
+
+```bash
+uv run poe feedback-export   # writes feedback/feedback.csv (git-ignored) and feedback/report.json
+uv run poe feedback-push     # uploads the CSV; `feedback-pull` downloads it
+```
+
+Then commit `feedback/dvc.lock` and `feedback/report.json` (only counts).
 
 **Upgrading MLflow** can change its database schema, and MLflow refuses to use a database whose
 schema doesn't match its version. After merging an upgrade, run `mlflow db upgrade` on the database
@@ -211,6 +224,7 @@ and redeploy the API straight away: until then it can't start.
 - `backend/` — the FastAPI app, its database tables and Alembic migrations, and its Dockerfile
 - `params.yaml` — every seed, split ratio and hyperparameter
 - `dvc.yaml` / `dvc.lock` — the versioned pipeline
+- `feedback/` — a private DVC project with the user feedback export (maintainer only)
 - `reports/` — metrics (`metrics.json`, `selection.json`, `train/`, `tuning/`) and PR-curve data for `dvc plots`
 - `notebooks/` — exploration (outputs stripped on commit)
 - `frontend/` — the Next.js UI (see `frontend/README.md`)

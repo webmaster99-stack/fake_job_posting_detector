@@ -4,6 +4,7 @@ import ast
 import re
 from pathlib import Path
 
+import pytest
 import yaml
 
 from fjd.models.classical import MODELS
@@ -41,8 +42,8 @@ def fjd_imports(module: str, seen: set[Path] | None = None) -> set[Path]:
     return {p for p in seen if p.stat().st_size > 0}
 
 
-def _stages() -> dict[str, dict]:
-    stages = yaml.safe_load((PROJECT_ROOT / "dvc.yaml").read_text(encoding="utf-8"))["stages"]
+def _stages(project: Path = PROJECT_ROOT) -> dict[str, dict]:
+    stages = yaml.safe_load((project / "dvc.yaml").read_text(encoding="utf-8"))["stages"]
     out = {}
     for name, stage in stages.items():
         if "foreach" in stage:  # check the template once; ${key} doesn't affect imports
@@ -51,13 +52,14 @@ def _stages() -> dict[str, dict]:
     return out
 
 
-def test_every_stage_lists_the_fjd_modules_it_imports() -> None:
+@pytest.mark.parametrize("project", [PROJECT_ROOT, PROJECT_ROOT / "feedback"], ids=lambda p: p.name)
+def test_every_stage_lists_the_fjd_modules_it_imports(project: Path) -> None:
     """Otherwise editing a shared helper would not invalidate the stage (see CLAUDE.md)."""
     problems = []
-    for name, stage in _stages().items():
+    for name, stage in _stages(project).items():
         module = re.fullmatch(r"python -m (fjd[\w.]*)(?: .*)?", stage["cmd"])
         assert module, f"stage {name}: expected `python -m fjd.<module>`, got {stage['cmd']!r}"
-        deps = {(PROJECT_ROOT / d).resolve() for d in stage["deps"]}
+        deps = {(project / d).resolve() for d in stage["deps"]}
         for path in sorted(fjd_imports(module.group(1))):
             if path.resolve() not in deps:
                 problems.append(f"{name}: {path.relative_to(PROJECT_ROOT).as_posix()}")

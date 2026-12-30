@@ -1,0 +1,57 @@
+schema: '2.0'
+stages:
+  feedback_export:
+    cmd: python -m fjd.data.feedback_export
+    deps:
+    - path: ../src/fjd/data/clean.py
+      hash: md5
+      md5: 13ed54a993e4d2b21a7041230568957a
+      size: 1875
+    - path: ../src/fjd/data/feedback_export.py
+      hash: md5
+      md5: 563edf6666328f6380a0de8ea504d478
+      size: 6158
+    - path: ../src/fjd/data/ingest.py
+      hash: md5
+      md5: cf66d177b5501c98fe73dde3377490a3
+      size: 1058
+    - path: ../src/fjd/data/io.py
+      hash: md5
+      md5: d0c330ff72c3d18995469de939d3d833
+      size: 1032
+    - path: ../src/fjd/data/schema.py
+      hash: md5
+      md5: 1f363914347051acd29008e21ebc5a37
+      size: 1083
+    - path: ../src/fjd/features/build.py
+      hash: md5
+      md5: defe586f655e51ed4935e91516d467b3
+      size: 4382
+    - path: ../src/fjd/serving.py
+      hash: md5
+      md5: 9df582c0c0d0c9874c3ee86e2561fedc
+      size: 2463
+    - path: ../src/fjd/utils/config.py
+      hash: md5
+      md5: 85ba3a583b8215ef132876b4f398c76a
+      size: 383
+    - path: ../src/fjd/utils/remote.py
+      hash: md5
+      md5: e907fe9112079cd68f38bb768ae3a016
+      size: 1945
+    params:
+      ../params.yaml:
+        monitoring.exclude_predictions:
+        - 134bb24f-2adf-4c01-bef2-e86cfb1279e2
+        - 49e072e2-14e1-4c36-8642-82a6a1d34bcc
+        - 2b6cd1ab-07e8-451a-9cdf-0814041608eb
+        - 4273c9d8-0b98-4b48-bd45-1743a80f1c2d
+    outs:
+    - path: feedback.csv
+      hash: md5
+      md5: f7ac6847f16fe55467d9f55687ed03b6
+      size: 332
+    - path: report.json
+      hash: md5
+      md5: c0537dbdfb98c47f6616142bdb54b6b7
+      size: 72

@@ -6,7 +6,7 @@ starting the API. Change a table here, then add a migration:
 
 `predictions.posting` holds the posting as the model saw it (after `fjd.serving.prepare`, so
 links, emails and phone numbers are already placeholders). Drift monitoring compares it with the
-training data, and a later `feedback_export` stage turns feedback into labelled postings.
+training data, and `fjd.data.feedback_export` turns feedback into labelled postings.
 """
 
 import uuid
