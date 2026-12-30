@@ -70,7 +70,7 @@ Agreed with the client before implementation. Everything below is **planned**, n
 - **Models:** start with TF-IDF features plus tabular ones (missing-field flags, `has_company_logo`, …). Compare LogReg, LinearSVM, Naive Bayes, Random Forest, XGBoost and LightGBM, tuned with Optuna. Then fine-tune DistilBERT on Google Colab (GPU). The transformer is only deployable if an ONNX/quantized export meets the size and latency limits.
 - **Metric:** choose models by PR-AUC on the fraud class. Also report F1, precision and recall at a tuned decision threshold. Don't use accuracy: about 95% of rows are real, so it is misleading.
 - **MLOps:** (changed with the client 2026-12-28, was DagsHub) DVC data in a public Hugging Face bucket, MLflow runs and registry in Neon Postgres without a server, artifacts in a private Hugging Face bucket. Anonymous `dvc pull` works. There is no public MLflow page; Hugging Face Docker Spaces need a paid plan.
-- **Serving:** Render free tier (512 MB RAM, ~50 s cold start). The API loads `models:/fake-job-detector@champion` from the registry at startup. Decided 2026-10-27: live latency above 300 ms is accepted for now (see Architecture → Model selection).
+- **Serving:** Render free tier (512 MB RAM, ~80 s cold start, measured 2026-12-30). The API loads `models:/fake-job-detector@champion` from the registry at startup. Decided 2026-10-27: live latency above 300 ms is accepted for now (see Architecture → Model selection).
 - **App features:** prediction with an explanation, and a feedback loop. Predictions and feedback are stored in Neon Postgres.
 - **Monitoring:** prediction logging, plus Evidently drift reports on a schedule.
 - **CI/CD:** full GitHub Actions.

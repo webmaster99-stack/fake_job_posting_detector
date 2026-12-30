@@ -61,13 +61,15 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, init?: RequestInit & { timeoutMs?: number }): Promise<T> {
-  const { timeoutMs = 90_000, ...rest } = init ?? {};
+// Any request can be the one that wakes a sleeping API, which took 82 s when measured.
+const TIMEOUT_MS = 120_000;
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
   try {
     response = await fetch(`${API_URL}${path}`, {
-      ...rest,
-      signal: rest.signal ?? AbortSignal.timeout(timeoutMs),
+      ...init,
+      signal: init?.signal ?? AbortSignal.timeout(TIMEOUT_MS),
     });
   } catch {
     throw new ApiError("The server didn't answer. Check your connection and try again.");
@@ -96,8 +98,7 @@ const json = (body: unknown): RequestInit => ({
   body: JSON.stringify(body),
 });
 
-export const health = (timeoutMs: number) =>
-  request<{ status: "ok" }>("/health", { cache: "no-store", timeoutMs });
+export const health = () => request<{ status: "ok" }>("/health", { cache: "no-store" });
 
 export const modelInfo = () => request<ModelInfo>("/model-info");
 
